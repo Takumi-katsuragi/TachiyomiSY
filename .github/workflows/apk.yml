@@ -1,5 +1,7 @@
 name: Buat APK
 on: workflow_dispatch
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -10,6 +12,17 @@ jobs:
         with:
           java-version: 25
           distribution: temurin
+      - name: Kunci tetap
+        run: |
+          if [ ! -f komik/debug.keystore ]; then
+            keytool -genkeypair -keystore komik/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Android Debug"
+            git config user.name bot
+            git config user.email bot@users.noreply.github.com
+            git add -f komik/debug.keystore
+            git commit -m "kunci debug"
+            git push
+          fi
+      - run: python3 komik/pasang.py
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v7
