@@ -23,23 +23,46 @@ import java.time.LocalTime
 object Rekam {
     var layar = WeakReference<Activity>(null)
     private var lalu = 0L
+    private var kunci = listOf<String>()
+
+    fun mulai() {
+        kunci = emptyList()
+        lalu = 0L
+    }
+
+    fun lanjut() {
+        if (kunci.isNotEmpty()) lalu = System.currentTimeMillis()
+    }
+
+    fun jeda(c: Context) {
+        val n = System.currentTimeMillis() - lalu
+        val ada = lalu > 0
+        lalu = 0L
+        if (!ada || n !in 0..300_000) return
+        val d = c.getSharedPreferences("komik", Context.MODE_PRIVATE)
+        val e = d.edit()
+        val hari = LocalDate.now()
+        val t = hari.year
+        val semua = listOf("m_$hari", "w_$t", "j_$t|${LocalTime.now().hour}") +
+            kunci.map { it.substringBefore("|") + "_" + t + "|" + it.substringAfter("|") }
+        for (k in semua) e.putLong(k, d.getLong(k, 0) + n)
+        e.apply()
+    }
 
     fun badge(c: Context) = daftar(c).map { j -> j.target.count { j.nilai >= it } }
 
     fun catat(c: Context, sumber: String?, genre: List<String>, awal: Int, lama: List<Int>) {
         val d = c.getSharedPreferences("komik", Context.MODE_PRIVATE)
+        jeda(c)
+        lalu = System.currentTimeMillis()
+        val nama = mapOf("fantasi" to "Fantasy", "komedi" to "Comedy", "aksi" to "Action", "romantis" to "Romance", "petualangan" to "Adventure")
+        kunci = listOfNotNull(sumber?.let { "s|$it" }) + genre.map { g ->
+            val k = g.trim().lowercase()
+            "g|" + (nama[k] ?: k.replaceFirstChar { it.uppercase() })
+        }.distinct()
         val e = d.edit()
-        val kini = System.currentTimeMillis()
-        val jeda = (kini - lalu).let { if (it in 0..120_000) it else 0L }
-        lalu = kini
-        val hari = LocalDate.now()
-        val t = hari.year
+        val t = LocalDate.now().year
         fun tambah(k: String, n: Long) { e.putLong(k, d.getLong(k, 0) + n) }
-        tambah("m_$hari", jeda)
-        tambah("w_$t", jeda)
-        tambah("j_$t|${LocalTime.now().hour}", jeda)
-        if (sumber != null) tambah("s_$t|$sumber", jeda)
-        for (g in genre) tambah("g_$t|${g.trim()}", jeda)
         val akhir = jumlahSelesai(c)
         if (akhir > awal) tambah("c_$t", 1)
         e.apply()
@@ -110,6 +133,8 @@ private fun urut(c: Context, awalan: String) =
         .map { it.key.removePrefix(awalan) to (it.value as Long) }
         .sortedByDescending { it.second }
 
+private fun durasi(ms: Long) = if (ms < 60_000) "${ms / 1000} detik" else "${ms / 60_000} menit ${ms / 1000 % 60} detik"
+
 @Composable
 fun Statistik() {
     val c = LocalContext.current
@@ -131,9 +156,9 @@ fun Statistik() {
             }
         }
         Text("Sumber favorit", color = EMAS)
-        for ((n, ms) in urut(c, "s_$t|").take(3)) Text("$n • ${ms / 60_000} menit")
+        for ((n, ms) in urut(c, "s_$t|").take(3)) Text("$n • ${durasi(ms)}")
         Text("Genre favorit", color = EMAS)
-        for ((n, ms) in urut(c, "g_$t|").take(3)) Text("$n • ${ms / 60_000} menit")
+        for ((n, ms) in urut(c, "g_$t|").take(3)) Text("$n • ${durasi(ms)}")
         urut(c, "j_$t|").firstOrNull()?.let { Text("Jam favorit: ${it.first}.00", color = EMAS) }
         val desember = LocalDate.now().monthValue == 12
         Button({ wrapped = true }, Modifier.align(Alignment.CenterHorizontally)) {
@@ -277,4 +302,12 @@ f = "app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt"
 s = pathlib.Path(f).read_text()
 s, n = re.subn(r"\n( +)super\.onCreate\(savedInstanceState\)\n", lambda m: m.group(0) + m.group(1) + "komik.Rekam.layar = java.lang.ref.WeakReference(this)\n", s, count=1)
 assert n == 1
+pathlib.Path(f).write_text(s)
+
+f = "app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt"
+s = pathlib.Path(f).read_text()
+for cari, tambah in [("komik.Rekam.layar = java.lang.ref.WeakReference(this)", "komik.Rekam.mulai()"),
+                     ("super.onPause()", "komik.Rekam.jeda(this)"), ("super.onResume()", "komik.Rekam.lanjut()")]:
+    s, n = re.subn(r"\n( +)" + re.escape(cari) + r"\n", lambda m: m.group(0) + m.group(1) + tambah + "\n", s, count=1)
+    assert n == 1, cari
 pathlib.Path(f).write_text(s)
