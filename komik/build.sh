@@ -5,3 +5,4 @@ python3 komik/badge.py
 sed -i 's|viewModelScope.launchNonCancellable {|viewModelScope.launch(Dispatchers.IO) {|' app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
 python3 komik/profil.py
 python3 komik/tensei.py
+python3 komik/baru.py
