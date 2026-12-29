@@ -270,7 +270,7 @@ pathlib.Path(f).write_text(s)
 f = "app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt"
 ubah(f, "        val awal = komik.jumlahSelesai(context)\n", "        val lama = komik.Rekam.badge(context)\n        val awal = komik.jumlahSelesai(context)\n")
 ubah(f, "        val m = manga\n        if (m != null && komik.jumlahSelesai(context) > awal) {",
-     "        komik.Rekam.catat(context, manga?.let { sourceManager.getOrStub(it.source).name }, manga?.genre.orEmpty(), awal, lama)\n"
+     "        viewModelScope.launch(Dispatchers.IO) { komik.Rekam.catat(context, manga?.let { sourceManager.getOrStub(it.source).name }, manga?.genre.orEmpty(), awal, lama) }\n"
      "        val m = manga\n        if (m != null && komik.jumlahSelesai(context) > awal) {")
 
 f = "app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt"
