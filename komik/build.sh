@@ -6,3 +6,4 @@ sed -i 's|viewModelScope.launchNonCancellable {|viewModelScope.launch(Dispatcher
 python3 komik/profil.py
 python3 komik/tensei.py
 python3 komik/baru.py
+python3 komik/wrapped.py
