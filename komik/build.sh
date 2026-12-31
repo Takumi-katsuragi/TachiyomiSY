@@ -7,3 +7,4 @@ python3 komik/profil.py
 python3 komik/tensei.py
 python3 komik/baru.py
 python3 komik/wrapped.py
+python3 komik/tampilan.py
