@@ -9,3 +9,5 @@ python3 komik/baru.py
 python3 komik/wrapped.py
 python3 komik/tampilan.py
 python3 komik/menu.py
+python3 komik/satu.py
+python3 komik/mata.py
