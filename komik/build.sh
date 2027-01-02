@@ -13,4 +13,5 @@ python3 komik/satu.py
 python3 komik/mata.py
 python3 komik/tahunbaru.py
 python3 komik/rahasia.py
+python3 komik/bocor.py
 python3 komik/kunci.py
